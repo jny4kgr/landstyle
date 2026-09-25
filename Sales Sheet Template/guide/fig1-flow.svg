@@ -12,43 +12,50 @@
 <rect x="20" y="24" width="1160" height="28" fill="#f2f2f2"/>
 <text x="34" y="44" class="d">最初に1回だけ（パソコンの準備）</text>
 
-<rect class="box" x="20" y="64" width="300" height="70"/>
-<circle cx="48" cy="99" r="15" fill="#231f20"/><text x="48" y="105" class="n" text-anchor="middle">1</text>
-<text x="72" y="95" class="t">道具を入れる</text>
-<text x="72" y="118" class="d">PowerShell に3行貼るだけ</text>
+<rect class="box" x="20" y="64" width="360" height="70"/>
+<circle cx="46" cy="99" r="15" fill="#d7141a"/><text x="46" y="105" class="n" text-anchor="middle">1</text>
+<text x="70" y="95" class="t">学習に使われない設定</text>
+<text x="70" y="118" class="d">ChatGPT と Codex で1か所ずつオフに</text>
 
-<path d="M336 99 L366 99" stroke="#231f20" stroke-width="2" marker-end="url(#a)"/>
+<path d="M390 99 L420 99" stroke="#231f20" stroke-width="2" marker-end="url(#a)"/>
 
-<rect class="box" x="380" y="64" width="300" height="70"/>
-<circle cx="408" cy="99" r="15" fill="#231f20"/><text x="408" y="105" class="n" text-anchor="middle">2</text>
-<text x="432" y="95" class="t">動くか見る</text>
-<text x="432" y="118" class="d">文字の場所が表示されればOK</text>
+<rect class="box" x="410" y="64" width="360" height="70"/>
+<circle cx="436" cy="99" r="15" fill="#231f20"/><text x="436" y="105" class="n" text-anchor="middle">2</text>
+<text x="460" y="95" class="t">道具を入れる</text>
+<text x="460" y="118" class="d">PowerShell に3行貼るだけ</text>
+
+<path d="M780 99 L810 99" stroke="#231f20" stroke-width="2" marker-end="url(#a)"/>
+
+<rect class="box" x="800" y="64" width="360" height="70"/>
+<circle cx="826" cy="99" r="15" fill="#231f20"/><text x="826" y="105" class="n" text-anchor="middle">3</text>
+<text x="850" y="95" class="t">動くか見る</text>
+<text x="850" y="118" class="d">文字の場所が表示されればOK</text>
 
 <rect x="20" y="166" width="1160" height="28" fill="#f2f2f2"/>
 <text x="34" y="186" class="d">物件ごと（1件あたり、だいたい30分〜1時間）</text>
 
 <rect class="box" x="20" y="212" width="228" height="70"/>
-<circle cx="46" cy="247" r="15" fill="#231f20"/><text x="46" y="253" class="n" text-anchor="middle">3</text>
+<circle cx="46" cy="247" r="15" fill="#231f20"/><text x="46" y="253" class="n" text-anchor="middle">4</text>
 <text x="70" y="243" class="t">資料を入れる</text>
 <text x="70" y="266" class="d">設計図のPDFをフォルダへ</text>
 <path d="M258 247 L288 247" stroke="#231f20" stroke-width="2" marker-end="url(#a)"/>
 <rect class="box" x="278" y="212" width="228" height="70"/>
-<circle cx="304" cy="247" r="15" fill="#231f20"/><text x="304" y="253" class="n" text-anchor="middle">4</text>
+<circle cx="304" cy="247" r="15" fill="#231f20"/><text x="304" y="253" class="n" text-anchor="middle">5</text>
 <text x="328" y="243" class="t">Codex に頼む</text>
 <text x="328" y="266" class="d">決まった文を貼って送る</text>
 <path d="M516 247 L546 247" stroke="#231f20" stroke-width="2" marker-end="url(#a)"/>
 <rect class="box" x="536" y="212" width="228" height="70"/>
-<circle cx="562" cy="247" r="15" fill="#d7141a"/><text x="562" y="253" class="n" text-anchor="middle">5</text>
+<circle cx="562" cy="247" r="15" fill="#d7141a"/><text x="562" y="253" class="n" text-anchor="middle">6</text>
 <text x="586" y="243" class="t">質問に答える</text>
 <text x="586" y="266" class="d">1問ずつ聞いてくる</text>
 <path d="M774 247 L804 247" stroke="#231f20" stroke-width="2" marker-end="url(#a)"/>
 <rect class="box" x="794" y="212" width="228" height="70"/>
-<circle cx="820" cy="247" r="15" fill="#d7141a"/><text x="820" y="253" class="n" text-anchor="middle">6</text>
+<circle cx="820" cy="247" r="15" fill="#d7141a"/><text x="820" y="253" class="n" text-anchor="middle">7</text>
 <text x="844" y="243" class="t">文章を選ぶ</text>
 <text x="844" y="266" class="d">候補から番号で選ぶ</text>
 <path d="M1032 247 L1062 247" stroke="#231f20" stroke-width="2" marker-end="url(#a)"/>
 <text x="1070" y="242" class="t">PDF</text>
 <text x="1070" y="264" class="d">完成</text>
 <rect x="526" y="202" width="516" height="90" fill="none" stroke="#d7141a" stroke-width="2" stroke-dasharray="5 4"/>
-<text x="784" y="312" class="d" text-anchor="middle" fill="#d7141a">赤い枠が人のする仕事。ここだけ工藤さんが答えます</text>
+<text x="784" y="312" class="d" text-anchor="middle" fill="#d7141a">赤い番号が人のする仕事。1 は工藤さんにしかできません</text>
 </svg>

@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" width="1000" height="420">
+<style>
+ text { font-family: 'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif; fill:#231f20; }
+ .h { font-size: 19px; font-weight: bold; }
+ .n { font-size: 15px; font-weight: bold; fill:#fff; }
+ .off { font-size: 19px; font-weight: bold; fill:#d7141a; }
+ .m { font-size: 17px; }
+ .s { font-size: 14px; fill:#666; }
+ .crumb { font-size: 16px; }
+ .card { fill:#fff; stroke:#231f20; stroke-width:2; }
+ .row { fill:#f6f6f6; }
+</style>
+<defs><marker id="b" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#888"/></marker></defs>
+<rect width="1000" height="420" fill="#fff"/>
+
+<!-- (1) -->
+<rect class="card" x="20" y="20" width="960" height="170"/>
+<circle cx="52" cy="54" r="15" fill="#231f20"/><text x="52" y="60" class="n" text-anchor="middle">1</text>
+<text x="78" y="60" class="h">ChatGPT 本体の設定</text>
+
+<text x="50" y="98" class="crumb">プロフィールアイコン</text>
+<path d="M215 93 L245 93" stroke="#888" stroke-width="1.5" marker-end="url(#b)"/>
+<text x="255" y="98" class="crumb">設定</text>
+<path d="M295 93 L325 93" stroke="#888" stroke-width="1.5" marker-end="url(#b)"/>
+<text x="335" y="98" class="crumb">データコントロール</text>
+
+<rect class="row" x="50" y="118" width="900" height="50" rx="6"/>
+<text x="70" y="141" class="m">すべての人のためにモデルを改善する</text>
+<text x="70" y="160" class="s">オンのままだと、入力した内容が AI の学習に使われることがあります</text>
+<rect x="852" y="130" width="62" height="30" rx="15" fill="#d0d0d0"/>
+<circle cx="869" cy="145" r="12" fill="#fff" stroke="#bbb"/>
+<text x="928" y="151" class="off">オフ</text>
+
+<!-- (2) -->
+<rect class="card" x="20" y="210" width="960" height="130"/>
+<circle cx="52" cy="244" r="15" fill="#231f20"/><text x="52" y="250" class="n" text-anchor="middle">2</text>
+<text x="78" y="250" class="h">Codex 側のもう1つの設定</text>
+
+<rect class="row" x="50" y="268" width="900" height="50" rx="6"/>
+<text x="70" y="291" class="m">環境を含める（Include environments）</text>
+<text x="70" y="310" class="s">1 をオフにしても、こちらは変わりません。別々に切る必要があります</text>
+<rect x="852" y="280" width="62" height="30" rx="15" fill="#d0d0d0"/>
+<circle cx="869" cy="295" r="12" fill="#fff" stroke="#bbb"/>
+<text x="928" y="301" class="off">オフ</text>
+
+<text x="20" y="378" class="s">※ 会社で Team / Enterprise / Edu プランを契約している場合は、はじめから学習に使われません。それでも上の2つは確認してください。</text>
+<text x="20" y="402" class="s">※ この設定はアカウントごとです。小暮の側からは変えられないので、ログインしている方が操作してください。</text>
+</svg>
