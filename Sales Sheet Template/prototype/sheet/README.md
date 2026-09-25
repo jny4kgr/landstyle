@@ -88,7 +88,7 @@ python3 build_sheet.py --data /path/to/property.json --out /private/tmp/sheet-ro
 - `hero: {path, caption}`: 外観。`map_path / division_path`: 地図・区画図画像。`navigation`: カーナビ住所。
 - `facilities[]: {name, distance_m}`: 周辺施設。徒歩は道路距離÷80の切上げ。
 - `buildings[].features[] / comments[]`: 入力済みの特長とコメント。価格付近は3ラベルまで、残りは間取り下部。
-- `floorplans[]: {label, path}`: 棟または reference_plan に置く。SVG 等を縦横比維持で縮小。
+- `floorplans[]: {label, path}`: 棟または reference_plan に置く。間取り図は全階を同じ縮尺で表示する（枠に合わせた個別拡大はしない）。SVG の width・height（無ければ viewBox）または PNG ヘッダから画素寸法を取得する。単棟版は価格欄を上段にまとめ、その下の全幅273mmを1つの間取り領域にする。横1列と2列を比較し、列ごとの最大幅・行ごとの最大高さ、図間2mm、階ラベル3mmを含めて共通縮尺が最大となる配置を採る。階順は入力順を保ち、各図をセル中央に置き、ラベルは図の右下に置く。幅・高さは HTML に mm で明示する。縮尺・列数×行数・領域と使用率（図間と階ラベルを含む配置の外接寸法）は report.json / report.md に出す。画像なしは対象外。mixed は棟・区画カード内の実枠をブラウザで測り、同じ規則で再計算する（レポートの初期値とは区別し、確定値は HTML の data-layout で確認できる）。SVG は元の寸法を保つため、枠別の注釈リフローを行わない。
 - `buildings[].rooms[]: {type, jo}`: 任意の図面照合用データ。type は居室／LDK／納戸等。S を居室に数えない。室数・LDK の矛盾は warning。
 - `warranties[]`: 保証文。`transaction / commission`: 会社帯の既定値を変更する場合。
 
