@@ -7,10 +7,14 @@ import base64
 import html
 import json
 import mimetypes
+import math
+import struct
 import re
 import unicodedata
 import xml.etree.ElementTree as ET
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from platform_paths import find_browser
 import subprocess
 import tempfile
 import time
@@ -18,10 +22,48 @@ from decimal import Decimal
 from checks import COMMON, BUILDING, LAND, candidate_report, check, empty, number, prose_text, tsubo, minutes
 
 ROOT = Path(__file__).resolve().parent
-CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 
 def esc(value):
     return html.escape(str(value), quote=True)
+
+def floorplan_dimensions(payload):
+    """Read intrinsic SVG/PNG dimensions without image-library dependencies."""
+    if payload.startswith(b'\x89PNG\r\n\x1a\n') and payload[12:16] == b'IHDR':
+        width, height = struct.unpack('>II', payload[16:24])
+    else:
+        root = ET.fromstring(payload)
+        def pixels(value):
+            match = re.fullmatch(r'\s*([+\-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+\-]?\d+)?)\s*(?:px)?\s*', value or '')
+            return float(match.group(1)) if match else None
+        width, height = pixels(root.get('width')), pixels(root.get('height'))
+        if width is None or height is None:
+            view = [float(v) for v in root.get('viewBox', '').replace(',', ' ').split()]
+            if len(view) != 4:
+                raise ValueError('SVG dimensions are missing')
+            width = view[2] if width is None else width
+            height = view[3] if height is None else height
+    if not all(math.isfinite(v) and v > 0 for v in (width, height)):
+        raise ValueError('Image dimensions must be positive and finite')
+    return width, height
+
+
+def floorplan_layout(dimensions, frame_mm, caption_mm=3):
+    """Compare a single row and two columns, retaining source order."""
+    count = len(dimensions)
+    candidates = []
+    for columns in sorted({count, min(2, count)}):
+        rows = math.ceil(count / columns)
+        widths = [max(dimensions[i][0] for i in range(c, count, columns)) for c in range(columns)]
+        heights = [max(h for w, h in dimensions[r*columns:(r+1)*columns]) for r in range(rows)]
+        scale = max(0, min((frame_mm[0]-2*(columns-1))/sum(widths),
+                           (frame_mm[1]-2*(rows-1)-caption_mm*rows)/sum(heights)))
+        used = (sum(widths)*scale+2*(columns-1), sum(heights)*scale+caption_mm*rows+2*(rows-1))
+        candidates.append(dict(scale=scale, columns=columns, rows=rows,
+                               column_mm=[w*scale for w in widths],
+                               row_mm=[h*scale+caption_mm for h in heights],
+                               frame_mm=frame_mm, used_mm=used,
+                               usage=[used[i]/frame_mm[i] for i in range(2)]))
+    return max(candidates, key=lambda layout: layout['scale'])
 
 def readable_annotations(payload, width_mm, height_mm):
     """Keep annotation text at >=7pt in the specified object-fit image cell.
@@ -106,7 +148,7 @@ def main():
     def amount(v): return f'{number(v):,f}'.rstrip('0').rstrip('.') if number(v) is not None and '.' in f'{number(v):,f}' else (f'{number(v):,f}' if number(v) is not None else missing('価格'))
     def area(v): return esc(v)+'㎡('+tsubo(v)+'坪)' if number(v) is not None and number(v)>0 else missing('面積')
     def walk(v): return f'徒歩{minutes(v)}分(約{esc(v)}m)' if number(v) is not None and number(v)>0 else missing('距離未入力')
-    def asset(path,label,p,frame_mm=None):
+    def asset(path,label,p,frame_mm=None,size_mm=None):
         if not path: return '<div class="placeholder">'+esc(label)+' 未設定</div>'
         f=Path(path).expanduser()
         if not f.is_absolute(): f=args.data.resolve().parent/f
@@ -121,10 +163,15 @@ def main():
         if mime=='image/svg+xml' and frame_mm:
             payload=readable_annotations(payload,*frame_mm)
         uri='data:'+mime+';base64,'+base64.b64encode(payload).decode('ascii')
-        return f'<img src="{uri}" alt="{esc(label)}">'
+        style = f' style="width:{size_mm[0]:.8f}mm;height:{size_mm[1]:.8f}mm"' if size_mm else ''
+        return f'<img src="{uri}" alt="{esc(label)}"{style}>'
     buildings=d.get('buildings',[]); lands=d.get('lands',[])
     active_b=[(i,b) for i,b in enumerate(buildings) if b.get('status')!='済']
     active_l=[(i,b) for i,b in enumerate(lands) if b.get('status')!='済']
+    mixed=bool(lands or len(active_b)>1)
+    has_extras=any(len(b.get('features') or [])>3 or b.get('comments') for _,b in active_b)
+    price_height=42 if has_extras else 34
+    plan_height=148-24-price_height-4
     total=f'新築分譲住宅／全{len(buildings)}棟'
     if lands: total+=f'・建築条件付売地／全{len(lands)}区画'
     sale=f'今回販売 {sum(b.get("status")=="販売中" for b in buildings)}棟'
@@ -171,30 +218,48 @@ def main():
         from make_siteplan import render_siteplan
         try:
             generated_plan=args.out/'siteplan.svg'
-            generated_plan.write_text(render_siteplan(d, frame_mm=(57.4, 44.4)),encoding='utf-8')
+            # 区画図の表示枠は naka.css の .division と合わせる（single は縦長・mixed は横長）
+            generated_plan.write_text(render_siteplan(d, frame_mm=(57.4, 44.4) if mixed else (46.4, 17.4+price_height)),encoding='utf-8')
             division_path=str(generated_plan.resolve())
         except ValueError as exc:
             if not any(x['id']=='SITE_PLAN' and x['level']=='error' for x in items):
                 issue('SITE_PLAN_LAYOUT','site_plan',str(exc),'区画図の座標・文字量と表示枠を確認してください。')
     division='<div class="division"><h3>Division'+(' 建築条件付売地' if lands else '')+'</h3>'+asset(division_path,'区画図','division_path')+'</div>'
-    def plans(obj,p,frame_mm=(80,39),selection=None):
-        fs=list(enumerate(obj.get('floorplans',[])))
-        if selection is not None:
-            fs=fs[selection]
-        if not fs: return '<div class="floorplans">'+asset(None,'間取り図',p)+'</div>'
-        # Figures stack in this cell, with 2mm gaps and a 3mm caption each.
-        frame=(frame_mm[0],(frame_mm[1]+3-2*(len(fs)-1))/len(fs)-3)
-        return '<div class="floorplans">'+''.join('<figure>'+asset(f.get('path'),f.get('label','間取り図'),p+f'.floorplans.{j}.path',frame)+'<figcaption>'+esc(f.get('label',''))+'</figcaption></figure>' for j,f in fs)+'</div>'
-    mixed=bool(lands or len(active_b)>1)
+    plan_reports = []
+    def plans(obj,p,frame_mm=(80,42),responsive=False):
+        fs=obj.get('floorplans', [])
+        dimensions=[]
+        for f in fs:
+            path=Path(f['path']).expanduser() if f.get('path') else None
+            if path is not None and not path.is_absolute():
+                path=args.data.resolve().parent/path
+            try:
+                size=floorplan_dimensions(path.read_bytes()) if path and path.is_file() else None
+            except (ValueError, ET.ParseError, struct.error):
+                size=None
+            dimensions.append(size)
+        if not fs or not all(dimensions):
+            plan_reports.append(dict(path=p, status='画像なし、または寸法未取得', scale=None))
+            return '<div class="floorplans">'+(''.join('<figure>'+asset(f.get('path'),f.get('label','間取り図'),p+f'.floorplans.{i}.path')+'<figcaption>'+esc(f.get('label',''))+'</figcaption></figure>' for i,f in enumerate(fs)) if fs else asset(None,'間取り図',p))+'</div>'
+        # 間取り図の画像は右下に階（1F など）を持つ。大きく出す single では figcaption を
+        # 重ねず画像側の表記だけにし、縮む mixed では読めるよう figcaption を出す。
+        caption_mm=3 if responsive else 0
+        layout=floorplan_layout(dimensions,frame_mm,caption_mm)
+        plan_reports.append(dict(path=p, status='ブラウザで実枠に再計算' if responsive else '確定', **layout))
+        tracks=lambda values: ' '.join(f'{v:.8f}mm' for v in values)
+        style='grid-template-columns:'+tracks(layout['column_mm'])+';grid-template-rows:'+tracks(layout['row_mm'])
+        figures=''
+        for i,(f,(w,h)) in enumerate(zip(fs,dimensions)):
+            size=(w*layout['scale'],h*layout['scale'])
+            figures+='<div class="floorplan-cell"><figure style="width:'+f'{size[0]:.8f}mm'+'">'+asset(f.get('path'),f.get('label','間取り図'),p+f'.floorplans.{i}.path',size_mm=size)+('<figcaption>'+esc(f.get('label',''))+'</figcaption>' if caption_mm else '')+'</figure></div>'
+        return '<div class="floorplans fitted'+('' if caption_mm else ' no-caption')+'" data-dimensions="'+esc(json.dumps(dimensions))+'" data-layout="'+esc(json.dumps(layout))+'" style="'+style+'">'+figures+'</div>'
     cards=''
     for i,b in active_b:
         p=f'buildings.{i}'
         cards+='<article class="building"><div class="price-panel"><h2>◀ Room Plan ▶</h2><div class="unit-name">'+field(b,'name','号棟',p)+'</div><div class="price"><small>販売価格</small><b>'+amount(b.get('price'))+'</b><span>〈税込〉<br>万円</span></div><strong class="layout">'+field(b,'layout','間取り',p)+'</strong><p>土地面積／'+area(b.get('land_area'))+'<br>建物面積／'+area(b.get('building_area'))
         if b.get('has_garage'): cards+='<br>'+value(f'※車庫部分{b.get("garage_area", "未入力")}㎡含む' if b.get('garage_included') else None,'車庫面積・算入',p+'.garage_area')
         cards+='<br>建築確認番号／'+field(b,'confirmation','建築確認番号',p)+'</p><div class="features">'+''.join('<span class="feature-badge">'+value(prose_text(t),'特長ラベル',p+'.features')+'</span>' for t in (b.get('features') or [])[:3])+'</div>'
-        cards+='</div><div class="plan-one">'+plans(b,p,(75,45) if mixed else (80,39),None if mixed else slice(0,1))+'</div>'
-        if not mixed:
-            cards+='<div class="plan-rest">'+plans(b,p,(131,109),slice(1,None))+'</div>'
+        cards+='</div><div class="plan-area">'+plans(b,p,(75,48) if mixed else (273,plan_height),responsive=mixed)+'</div>'
         cards+='<div class="plan-extras">'+''.join('<span class="feature-badge">'+value(prose_text(t),'特長ラベル',p+'.features')+'</span>' for t in (b.get('features') or [])[3:])
         if b.get('comments'):
             cards+='<div class="comments">'+''.join('<span>'+value(prose_text(t),'コメント',p+'.comments')+'</span>' for t in b['comments'])+'</div>'
@@ -208,7 +273,7 @@ def main():
                 rp=p+'.reference_plan'
                 cards+='<h3>'+esc(b.get('name',''))+' Reference Plan</h3><p>参考建物価格 <b>'+amount(ref.get('price'))+'万円〈税込〉</b><br>建物面積／'+area(ref.get('building_area'))+'<br>土地＋参考建物価格 <b>'
                 total_price=number(b.get('price'))+number(ref.get('price')) if number(b.get('price')) is not None and number(ref.get('price')) is not None else None
-                cards+=amount(total_price)+'万円</b><br>（土地非課税・建物税込）</p>'+plans(ref,rp)
+                cards+=amount(total_price)+'万円</b><br>（土地非課税・建物税込）</p>'+plans(ref,rp,responsive=True)
             cards+='</article>'
         cards+='</section>'
     c=d.get('common',{})
@@ -304,10 +369,16 @@ def main():
         for key,v in cover_values.items(): cover_html=cover_html.replace('{{ '+key+' }}',v)
     def report(pdf_status):
         candidates=candidate_report(d)
-        result=dict(stage=args.stage,pdf_status=pdf_status,items=items,counts={lv:sum(x['level']==lv for x in items) for lv in ['error','warning']},candidates=[{k:v for k,v in x.items() if k!='items'} for x in candidates])
+        result=dict(stage=args.stage,pdf_status=pdf_status,floorplan_layouts=plan_reports,items=items,counts={lv:sum(x['level']==lv for x in items) for lv in ['error','warning']},candidates=[{k:v for k,v in x.items() if k!='items'} for x in candidates])
         (args.out/'report.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         md=f'# 点検レポート\n\n段階: {args.stage} / PDF: {pdf_status}\n\nerror: {result["counts"]["error"]}, warning: {result["counts"]["warning"]}\n\n'
         md+='\n'.join(f'- [{x["level"]}] {x["id"]} ({x["path"]}) {x["message"]}\n  逆質問: {x["question"]}' for x in items)
+        md+='\n\n## 間取り配置\n\n'
+        for layout in plan_reports:
+            if layout['scale'] is None:
+                md+=f"- {layout['path']}: {layout['status']}（縮尺・使用率は対象外）\n"
+            else:
+                md+=f"- {layout['path']}: {layout['scale']:.10f} mm/px、{layout['columns']}列×{layout['rows']}行、領域 {layout['frame_mm'][0]:.2f}×{layout['frame_mm'][1]:.2f} mm、使用率 幅 {layout['usage'][0]:.2%} / 高さ {layout['usage'][1]:.2%}（{layout['status']}）\n"
         md+='\n\n## 文章の候補\n\n'
         md+='| 番号 | 種類 | 本文 | 根拠 | 禁止語 | 数値 | 文字数 |\n|---:|---|---|---|---|---|---|\n'
         for x in candidates:
@@ -320,8 +391,43 @@ def main():
     if args.stage=='rough' and any(x['level']=='error' for x in items):
         review='<div class="review">ラフ・要確認：'+' ／ '.join(esc(x['id']+' '+x['message']) for x in items if x['level']=='error')+'</div>'
     template=(ROOT/'templates/naka.html.j2').read_text(encoding='utf-8')
-    replacements={'css':(ROOT/'templates/naka.css').read_text(encoding='utf-8'),'sidebar':sidebar,'sidebar_style':f'--life-height:{life_height}mm;--life-count:{facility_count};--life-font:{life_font}pt','title':title,'hero':hero_html,'division':division,'cards':cards,'overview':overview,'equipment':equipment,'footer':footer,'review':review,'mode':'mixed' if lands or len(active_b)>1 else 'single'}
+    replacements={'css':(ROOT/'templates/naka.css').read_text(encoding='utf-8')+f'\n.single {{ --price-height:{price_height}mm; }}','sidebar':sidebar,'sidebar_style':f'--life-height:{life_height}mm;--life-count:{facility_count};--life-font:{life_font}pt','title':title,'hero':hero_html,'division':division,'cards':cards,'overview':overview,'equipment':equipment,'footer':footer,'review':review,'mode':'mixed' if lands or len(active_b)>1 else 'single'}
     for key,v in replacements.items(): template=template.replace('{{ '+key+' }}',v)
+    # Mixed cards have content-dependent available heights. Measure their real
+    # CSS boxes, then apply exactly the same packing rule before printing.
+    if mixed:
+        template=template.replace('</body>', r'''<script>
+(() => {
+  const mm = 96 / 25.4;
+  function fit(box) {
+    const dims = JSON.parse(box.dataset.dimensions), n = dims.length;
+    const frame = [box.clientWidth / mm, box.clientHeight / mm];
+    let best;
+    for (const cols of [...new Set([Math.min(2,n),n])]) {
+      const rows = Math.ceil(n/cols), widths = Array(cols).fill(0), heights = Array(rows).fill(0);
+      dims.forEach(([w,h],i) => { widths[i%cols]=Math.max(widths[i%cols],w); heights[Math.floor(i/cols)]=Math.max(heights[Math.floor(i/cols)],h); });
+      const sum = a => a.reduce((a,b)=>a+b,0);
+      const scale = Math.max(0,Math.min((frame[0]-2*(cols-1))/sum(widths),(frame[1]-2*(rows-1)-3*rows)/sum(heights)));
+      const used = [sum(widths)*scale+2*(cols-1),sum(heights)*scale+3*rows+2*(rows-1)];
+      const layout = {scale,columns:cols,rows,frame_mm:frame,used_mm:used,usage:used.map((v,i)=>v/frame[i]),column_mm:widths.map(v=>v*scale),row_mm:heights.map(v=>v*scale+3)};
+      if (!best || scale>best.scale) best=layout;
+    }
+    box.style.gridTemplateColumns=best.column_mm.map(v=>v+'mm').join(' ');
+    box.style.gridTemplateRows=best.row_mm.map(v=>v+'mm').join(' ');
+    box.querySelectorAll('figure').forEach((figure,i) => {
+      const [w,h]=dims[i], img=figure.querySelector('img');
+      figure.style.width=img.style.width=(w*best.scale).toFixed(8)+'mm';
+      img.style.height=(h*best.scale).toFixed(8)+'mm';
+    });
+    box.dataset.layout=JSON.stringify(best);
+  }
+  const boxes=[...document.querySelectorAll('.floorplans.fitted')];
+  const resize=new ResizeObserver(entries=>entries.forEach(e=>fit(e.target)));
+  boxes.forEach(box=>{fit(box);resize.observe(box);});
+  addEventListener('beforeprint',()=>boxes.forEach(fit));
+  document.fonts.ready.then(()=>boxes.forEach(fit));
+})();
+</script></body>''')
     (args.out/'naka.html').write_text(template,encoding='utf-8')
     if args.stage=='final' and '要入力' in template:  # 安全装置: 仕上げに要入力の文字を残さない
         items.append(dict(id='FINAL_PLACEHOLDER',path='naka.html',level='error',message='仕上げの紙面に「要入力」が残っています。',question='未入力の項目を埋めていただけますか？'))
@@ -338,8 +444,8 @@ def main():
     for page in (['naka','cover'] if args.cover else ['naka']):
         with tempfile.TemporaryDirectory(prefix='sheet-chrome-') as profile:
             pdf_path=(args.out/(page+'.pdf')).resolve()
-            command=[CHROME,'--headless=new','--disable-gpu','--no-first-run','--user-data-dir='+profile,'--no-pdf-header-footer','--print-to-pdf='+str(pdf_path),(args.out/(page+'.html')).resolve().as_uri()]
             try:
+                command=[find_browser(),'--headless=new','--disable-gpu','--no-first-run','--user-data-dir='+profile,'--no-pdf-header-footer','--print-to-pdf='+str(pdf_path),(args.out/(page+'.html')).resolve().as_uri()]
                 pdf_path.unlink(missing_ok=True)
                 deadline=time.monotonic()+60
                 # A file-backed stderr avoids blocking on Chrome's repeated logs.

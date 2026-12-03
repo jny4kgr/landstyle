@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 430" width="1000" height="430">
+<style>
+ text { font-family: 'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif; fill:#231f20; }
+ .f { font-size: 18px; }
+ .b { font-size: 18px; font-weight: bold; }
+ .n { font-size: 14px; fill:#777; }
+ .r { font-size: 14px; fill:#d7141a; }
+ .line { stroke:#bbb; stroke-width:1.5; fill:none; }
+</style>
+<rect width="1000" height="430" fill="#fff"/>
+
+<text x="30" y="36" class="b">パソコンの「ドキュメント」の中に、2つのフォルダを作ります</text>
+
+<!-- ドキュメント -->
+<rect x="30" y="58" width="24" height="18" fill="#9a9a9a"/><rect x="30" y="62" width="24" height="14" fill="#c9c9c9"/>
+<text x="64" y="76" class="b">ドキュメント</text>
+
+<!-- 1) テンプレート -->
+<path class="line" d="M42 86 L42 118 L66 118"/>
+<rect x="70" y="106" width="24" height="18" fill="#c99a2e"/><rect x="70" y="110" width="24" height="14" fill="#e8c46a"/>
+<text x="104" y="124" class="b">販売図面テンプレート</text>
+<text x="330" y="124" class="n">← 小暮から渡した zip を展開したもの。中身はさわらない</text>
+
+<path class="line" d="M82 132 L82 160 L106 160"/>
+<rect x="110" y="148" width="24" height="18" fill="#c99a2e"/><rect x="110" y="152" width="24" height="14" fill="#e8c46a"/>
+<text x="144" y="166" class="f">prototype</text>
+<path class="line" d="M82 132 L82 190 L106 190"/>
+<text x="110" y="196" class="f">AGENTS.md</text>
+<text x="330" y="196" class="n">など</text>
+
+<!-- 2) 販売図面 -->
+<path class="line" d="M42 86 L42 244 L66 244"/>
+<rect x="70" y="232" width="24" height="18" fill="#c99a2e"/><rect x="70" y="236" width="24" height="14" fill="#e8c46a"/>
+<text x="104" y="250" class="b">販売図面</text>
+<text x="330" y="250" class="n">← 物件を入れる場所。自分で作る</text>
+
+<path class="line" d="M82 258 L82 290 L106 290"/>
+<rect x="110" y="278" width="24" height="18" fill="#c99a2e"/><rect x="110" y="282" width="24" height="14" fill="#e8c46a"/>
+<text x="144" y="296" class="b">20260921_所沢東新井町3号棟</text>
+<text x="450" y="296" class="r">← 日付_物件名。物件ごとに作る</text>
+
+<path class="line" d="M122 304 L122 336 L146 336"/>
+<rect x="150" y="324" width="24" height="18" fill="#c99a2e"/><rect x="150" y="328" width="24" height="14" fill="#e8c46a"/>
+<text x="184" y="342" class="b">資料</text>
+<text x="450" y="342" class="r">← 設計図書のPDFをここに全部入れる</text>
+
+<path class="line" d="M122 304 L122 382 L146 382"/>
+<rect x="150" y="370" width="24" height="18" fill="#c99a2e"/><rect x="150" y="374" width="24" height="14" fill="#e8c46a"/>
+<text x="184" y="388" class="f">out</text>
+<text x="450" y="388" class="n">← できた PDF がここに入る（自動で作られる）</text>
+</svg>
