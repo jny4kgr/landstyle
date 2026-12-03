@@ -1,6 +1,6 @@
 @page { size: 364mm 257mm; margin: 0; }
 * { box-sizing: border-box; }
-html, body { margin: 0; background: white; color: #231f20; font-family: 'Hiragino Mincho ProN', 'YuMincho', serif; }
+html, body { margin: 0; background: white; color: #231f20; font-family: 'Hiragino Mincho ProN', 'Yu Mincho', 'YuMincho', 'MS PMincho', serif; }
 body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 h1, h2, h3, p, figure { margin: 0; }
 /* Every grid child owns a clipping boundary; intrinsic image/text sizes cannot
@@ -9,7 +9,7 @@ h1, h2, h3, p, figure { margin: 0; }
 .sheet *, .sheet > * { min-width: 0; min-height: 0; }
 aside, .main, .visual, .media-column, header, .cards, .building, .price-panel,
 .hero, .division, .map, .access, .life-section, .floorplans, .floorplans figure,
-.plan-one, .plan-rest, .plan-extras, .overview, .equipment, .equipment > div,
+.plan-area, .plan-extras, .overview, .equipment, .equipment > div,
 .review-cell, footer, .land-cards, .land-cards article, .company-row > div {
   overflow: hidden;
 }
@@ -61,7 +61,8 @@ aside h3 { background: white; color: #231f20; font-size: 10pt; padding: .4mm 1mm
 .media-column { grid-column: 1; grid-row: 1 / 3; display: grid; gap: 2mm; grid-template-rows: minmax(0, 1fr) 52mm; }
 .hero { display: grid; grid-template-rows: minmax(0, 1fr) 4mm; }
 .hero figcaption { font-size: 6pt; }
-/* Image cell: 57.47 x 44.47mm; render_siteplan uses 57.4 x 44.4mm. */
+/* Image cell: mixed 57.47 x 44.47mm, single 47 x (17.5+price-height)mm;
+   render_siteplan is called with the matching frame in build_sheet.py. */
 .division { border: 1px solid #aaa; display: grid; grid-template-rows: 7mm minmax(0, 1fr); }
 .division h3 { background: #231f20; color: white; font-size: 8pt; padding: 1mm; }
 header { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: minmax(0, 1fr) 5mm; }
@@ -100,11 +101,11 @@ header { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: minmax(
 .equipment > div { background: white; padding: 1.5mm; }
 .equipment .standard { background: #777; color: white; text-align: center; font-size: 11pt; }
 .standard strong { font-size: 13pt; font-weight: normal; }
-.warranties { font-family: 'Hiragino Kaku Gothic ProN', sans-serif; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2mm; align-items: center; font-size: 8pt; font-weight: bold; }
+.warranties { font-family: 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'YuGothic', 'Meiryo', sans-serif; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2mm; align-items: center; font-size: 8pt; font-weight: bold; }
 .badges { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(0, 1fr); gap: .7mm; }
-.badges span { background: #231f20; color: white; border-radius: 1mm; padding: .7mm; font: 6pt/1.15 'Hiragino Kaku Gothic ProN', sans-serif; overflow: hidden; }
+.badges span { background: #231f20; color: white; border-radius: 1mm; padding: .7mm; font: 6pt/1.15 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'YuGothic', 'Meiryo', sans-serif; overflow: hidden; }
 .review { font-size: 6pt; color: #d7141a; line-height: 1.2; }
-.missing { display: inline-block; max-width: 100%; color: #d7141a; border: 1px dashed #d7141a; background: #fff8f8; padding: 0 .5mm; font: 7pt/1.2 'Hiragino Kaku Gothic ProN', sans-serif; overflow-wrap: anywhere; }
+.missing { display: inline-block; max-width: 100%; color: #d7141a; border: 1px dashed #d7141a; background: #fff8f8; padding: 0 .5mm; font: 7pt/1.2 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'YuGothic', 'Meiryo', sans-serif; overflow-wrap: anywhere; }
 .placeholder { display: flex; align-items: center; justify-content: center; border: 1px dashed #b0b0b0; background: #fafafa; color: #777; width: 100%; height: 100%; font: 9pt sans-serif; overflow: hidden; }
 footer { grid-column: 1 / 3; border: 1px solid #231f20; padding: 1mm 2mm; font-family: 'Hiragino Kaku Gothic ProN', sans-serif; display: grid; grid-template-rows: 4mm minmax(0, 1fr); }
 .licenses { font-size: 7pt; text-align: center; overflow: hidden; }

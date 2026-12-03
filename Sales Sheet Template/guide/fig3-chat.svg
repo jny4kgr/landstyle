@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 640" width="1000" height="640">
+<style>
+ text { font-family: 'Hiragino Kaku Gothic ProN','Yu Gothic',sans-serif; fill:#231f20; }
+ .m { font-size: 17px; }
+ .s { font-size: 13px; fill:#777; }
+ .ai { fill:#f4f4f5; }
+ .me { fill:#231f20; }
+ .met { fill:#fff; font-size:17px; }
+ .tag { font-size:12px; font-weight:bold; }
+</style>
+<rect width="1000" height="640" fill="#fff"/>
+<text x="30" y="30" class="s">Codex とのやりとりは、こんなふうに進みます（実際の画面の再現）</text>
+
+<!-- AI 1 -->
+<text x="30" y="66" class="tag" fill="#777">Codex</text>
+<rect class="ai" x="30" y="76" width="660" height="86" rx="12"/>
+<text x="50" y="104" class="m">中面のラフ PDF を作成しました。未確認の情報は空欄です。</text>
+<text x="50" y="132" class="m">まず1問目です。<tspan font-weight="bold">3号棟の所在地（住居表示）</tspan>を、番地まで教えて</text>
+<text x="50" y="152" class="m">ください。</text>
+
+<!-- ME 1 -->
+<text x="940" y="192" class="tag" fill="#777" text-anchor="end">工藤さん</text>
+<rect class="me" x="640" y="202" width="330" height="44" rx="12"/>
+<text x="660" y="230" class="met">所沢市東新井町 12-3 です</text>
+
+<!-- AI 2 -->
+<rect class="ai" x="30" y="266" width="660" height="60" rx="12"/>
+<text x="50" y="294" class="m">ありがとうございます。2問目です。<tspan font-weight="bold">3号棟の販売価格</tspan>を</text>
+<text x="50" y="314" class="m">教えてください（万円）。</text>
+
+<!-- ME 2 -->
+<rect class="me" x="770" y="346" width="200" height="44" rx="12"/>
+<text x="790" y="374" class="met">4,580万円</text>
+
+<text x="30" y="424" class="s">（このやりとりを、分かるまで1問ずつ繰り返します。分からない項目は「仮で◯◯」と答えて構いません）</text>
+
+<!-- AI 3 -->
+<rect class="ai" x="30" y="444" width="660" height="110" rx="12"/>
+<text x="50" y="472" class="m">キャッチコピーの候補です。番号でお選びください。</text>
+<text x="50" y="500" class="m">1. 駅徒歩9分、日当たりのよい南向きの住まい。</text>
+<text x="50" y="524" class="m">2. 前面6m公道に面した、ゆとりの住環境。</text>
+<text x="50" y="546" class="m">3. 全居室収納付き、4LDKの新築分譲住宅。</text>
+
+<!-- ME 3 -->
+<rect class="me" x="800" y="574" width="170" height="44" rx="12"/>
+<text x="820" y="602" class="met">2番で。仕上げて</text>
+</svg>
