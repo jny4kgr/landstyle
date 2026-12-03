@@ -382,17 +382,11 @@ def main():
         for key,v in cover_values.items(): cover_html=cover_html.replace('{{ '+key+' }}',v)
     def report(pdf_status):
         candidates=candidate_report(d)
-        result=dict(stage=args.stage,pdf_status=pdf_status,floorplan_layouts=plan_reports,items=items,counts={lv:sum(x['level']==lv for x in items) for lv in ['error','warning']},candidates=[{k:v for k,v in x.items() if k!='items'} for x in candidates])
+        result=dict(stage=args.stage,pdf_status=pdf_status,items=items,counts={lv:sum(x['level']==lv for x in items) for lv in ['error','warning']},candidates=[{k:v for k,v in x.items() if k!='items'} for x in candidates])
         (args.out/'report.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
         md=f'# 点検レポート\n\n段階: {args.stage} / PDF: {pdf_status}\n\nerror: {result["counts"]["error"]}, warning: {result["counts"]["warning"]}\n\n'
         if args.hide_price: md='価格は非表示（--hide-price）\n\n'+md
         md+='\n'.join(f'- [{x["level"]}] {x["id"]} ({x["path"]}) {x["message"]}\n  逆質問: {x["question"]}' for x in items)
-        md+='\n\n## 間取り配置\n\n'
-        for layout in plan_reports:
-            if layout['scale'] is None:
-                md+=f"- {layout['path']}: {layout['status']}（縮尺・使用率は対象外）\n"
-            else:
-                md+=f"- {layout['path']}: {layout['scale']:.10f} mm/px、{layout['columns']}列×{layout['rows']}行、領域 {layout['frame_mm'][0]:.2f}×{layout['frame_mm'][1]:.2f} mm、使用率 幅 {layout['usage'][0]:.2%} / 高さ {layout['usage'][1]:.2%}（{layout['status']}）\n"
         md+='\n\n## 文章の候補\n\n'
         md+='| 番号 | 種類 | 本文 | 根拠 | 禁止語 | 数値 | 文字数 |\n|---:|---|---|---|---|---|---|\n'
         for x in candidates:
