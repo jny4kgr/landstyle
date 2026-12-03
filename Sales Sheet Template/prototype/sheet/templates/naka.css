@@ -73,7 +73,7 @@ header { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: minmax(
 /* Single property: central price / 1F, with a wide 2F+3F column at right.
    Widths/heights are also used for SVG annotation scaling in build_sheet.py. */
 .single .building { display: grid; grid-template-columns: 80mm minmax(0, 1fr); grid-template-rows: 60mm 38mm 8mm; gap: 1.5mm; }
-.price-panel { grid-column: 1; grid-row: 1; display: grid; grid-template-rows: 8mm 4mm 16mm 5mm 12mm minmax(0, 1fr); }
+.price-panel { grid-column: 1; grid-row: 1; display: grid; grid-template-rows: 8mm 4mm 16mm 5mm auto minmax(0, 1fr); }  /* 面積欄は行数で伸ばす（車庫注記つきで4行になり建築確認番号が切れていた） */
 .price-panel > * { overflow: hidden; }
 .price-panel h2 { text-align: center; font-size: 18pt; font-weight: normal; border-bottom: 1px solid; }
 .unit-name { font-size: 8pt; }

@@ -224,8 +224,7 @@ def main():
         from make_siteplan import render_siteplan
         try:
             generated_plan=args.out/'siteplan.svg'
-            # 区画図の表示枠は naka.css の .division と合わせる（single は縦長・mixed は横長）
-            generated_plan.write_text(render_siteplan(d, frame_mm=(57.4, 44.4) if mixed else (46.4, 17.4+price_height)),encoding='utf-8')
+            generated_plan.write_text(render_siteplan(d, frame_mm=(57.4, 44.4)),encoding='utf-8')
             division_path=str(generated_plan.resolve())
         except ValueError as exc:
             if not any(x['id']=='SITE_PLAN' and x['level']=='error' for x in items):
