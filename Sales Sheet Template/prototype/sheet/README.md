@@ -188,6 +188,6 @@ python "$S/sheet/build_sheet.py" --data "$P/property.json" --out "$P/out/<日付
 
 - `banner`: 任意の帯文（文字列）。未指定時は single の販売中・商談中の棟がある場合に全棟数から自動生成。済があれば残り数を追記。全棟済・土地のみ・mixed は自動帯なし。指定文・自動文とも禁止語点検の対象。
 - `interior_photos`: `[{"path":"室内.jpg","caption":"室内写真"}]`、最大2枚。single の概要右側に表示。mixed では省略し warning。空配列なら空枠なし。
-- `series_logo_path`: property.json 基準のシリーズロゴ画像。省略時は従来の文字。
-- `data/company.json` の任意キー `logo_path`: **company.json のディレクトリ基準**の会社ロゴ。中面・表紙裏の会社名を高さ10mm、最大幅60mmの画像枠へ変更し、表紙ロゴにも使用。未指定時は従来の文字・標準ロゴ。実ロゴ未受領のため設定例を実データには追加しない。
-- `--hide-price`: 現地手差し用。棟の価格欄は同じ高さの「価格」空枠にし、土地・参考建物・合計・追加費用と税込注記も非表示。B02 の価格欠落・null のみ免除し、不正値は error のまま。`--cover` と併用でき、report.md 冒頭に非表示を明記。
+- `series_logo_path`: property.json 基準のシリーズロゴ画像。**省略時は series に応じた同梱のワードマークを使う**（Lancasa → `data/assets/lancasa_wordmark.png`、中面のブランド欄は黒地なので白抜きの `_w` 版）。同梱の無いシリーズは文字で出し、読みは `SERIES_READING`（Lancasa=〜ランカーザ〜 / Relasta=〜リラスタ〜）から付ける。
+- `data/company.json` の `logo_path` / `mark_path`: **company.json のディレクトリ基準**。`logo_path` は表紙左上のロゴ（マーク＋LAND STYLE）、`mark_path` は会社帯の左端に置くマークのみ。帯は社名・住所を消さずにマークを足す。既定は完成版 PDF から切り出した `assets/landstyle_logo.png` / `assets/landstyle_mark.png`。
+- 表紙の QR は2枚。「最新情報」は**物件ごと**なので `cover.suumo_url`（または property.json 直下の `suumo_url`）から作る。未指定なら warning `COVER_SUUMO` を出して省略する。「施工例」は会社共通で `company.json` の `cover_qr`。`cover.qr` を書くと2枚とも差し替える。

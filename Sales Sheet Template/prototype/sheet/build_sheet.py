@@ -23,6 +23,12 @@ from checks import _prose_checks, COMMON, BUILDING, LAND, candidate_report, chec
 
 ROOT = Path(__file__).resolve().parent
 
+# 自社ブランドの使い分け（完成版3件で確認）。新築分譲住宅・建築条件無し売地は Lancasa、
+# リフォーム中古マンションは Relasta。ワードマークは完成版 PDF から 600dpi で切り出したもの。
+SERIES_LOGO = {'Lancasa': ROOT/'data/assets/lancasa_wordmark.png'}
+SERIES_LOGO_W = {'Lancasa': ROOT/'data/assets/lancasa_wordmark_w.png'}  # 中面のブランド欄は黒地なので白抜き
+SERIES_READING = {'Lancasa': '〜ランカーザ〜', 'Relasta': '〜リラスタ〜'}
+
 def esc(value):
     return html.escape(str(value), quote=True)
 
@@ -183,11 +189,20 @@ def main():
     sale=f'今回販売 {sum(b.get("status")=="販売中" for b in buildings)}棟'
     if lands: sale+=f'・{sum(b.get("status")=="販売中" for b in lands)}区画'
     area_units=sum(1 if unicodedata.east_asian_width(ch) in 'WF' else 0.6 for ch in str(d.get('area','')))
+    def series_block(d,asset,white=False):
+        """シリーズ名の枠。新築建売は Lancasa のワードマークを既定で入れる（要望①）。
+        white=True は中面のブランド欄（黒地）用の白抜き版。"""
+        series=d.get('series','Lancasa')
+        path=d.get('series_logo_path') or (SERIES_LOGO_W if white else SERIES_LOGO).get(series)
+        if path:
+            # ワードマークの画像には読み（〜ランカーザ〜）まで入っているので小見出しは出さない
+            return '<div class="series">'+asset(str(path),'シリーズロゴ','series_logo_path')+'</div>'
+        return '<div class="series">'+esc(series)+'</div><small>'+esc(SERIES_READING.get(series,''))+'</small>'
     area_font=max(12,min(27,64*72/25.4/max(1,area_units)))
     facility_count=max(1,len(d.get('facilities',[])))
     life_font=max(6.8,7.3-(facility_count-11)*0.1)
     life_height=max(32,min(92,6+facility_count*6))*7.3/6.3
-    sidebar=f'<div class="brand" style="--area-font:{area_font:.2f}pt">'+'<div class="series">'+(asset(d['series_logo_path'],'シリーズロゴ','series_logo_path') if d.get('series_logo_path') else esc(d.get('series','Lancasa')))+'</div><small>〜ランカーザ〜</small><div>'+value(d.get('city'),'市名')+'</div><h1>'+value(d.get('area'),'エリア名')+'</h1><small>'+esc(d.get('roman',''))+'</small></div><p class="counts">'+total+'<br>'+sale+'</p><section class="access"><h2>Access</h2><div class="stations" data-count="'+str(len(d.get('access',[])))+'">'
+    sidebar=f'<div class="brand" style="--area-font:{area_font:.2f}pt">'+series_block(d,asset,white=True)+'<div>'+value(d.get('city'),'市名')+'</div><h1>'+value(d.get('area'),'エリア名')+'</h1><small>'+esc(d.get('roman',''))+'</small></div><p class="counts">'+total+'<br>'+sale+'</p><section class="access"><h2>Access</h2><div class="stations" data-count="'+str(len(d.get('access',[])))+'">'
     for i,a in enumerate(d.get('access',[])):
         sidebar+='<div class="station"><small>'+field(a,'line','路線',f'access.{i}')+'</small><div>「<b>'+field(a,'station','駅名',f'access.{i}')+'</b>」駅</div><strong>'+('徒歩'+str(minutes(a['distance_m']))+'分' if number(a.get('distance_m')) is not None and number(a['distance_m'])>0 else missing('距離未入力'))+'</strong>'+('<small>（約'+esc(a['distance_m'])+'m）</small>' if number(a.get('distance_m')) is not None and number(a['distance_m'])>0 else '')+'</div>'
     map_source = d.get('map_source')
@@ -322,11 +337,13 @@ def main():
     if interior_photos and not mixed:
         interior=''.join('<figure>'+asset(photo.get('path'),'室内写真',f'interior_photos.{i}.path')+'<figcaption>'+esc(photo.get('caption',''))+'</figcaption></figure>' for i,photo in enumerate(interior_photos[:2]))
         overview='<div class="overview-copy">'+overview+'</div><div class="interior">'+interior+'</div>'
-    company_logo=None
-    if company.get('logo_path'):
-        logo_path=Path(company['logo_path']).expanduser()
-        if not logo_path.is_absolute(): logo_path=ROOT/'data'/logo_path
-        company_logo=asset(str(logo_path),'会社ロゴ','company.logo_path')
+    def company_asset(key,label):
+        if not company.get(key): return None
+        p=Path(company[key]).expanduser()
+        if not p.is_absolute(): p=ROOT/'data'/p
+        return asset(str(p),label,f'company.{key}')
+    company_logo=company_asset('logo_path','会社ロゴ')      # 表紙の左上（マーク＋LAND STYLE）
+    company_mark=company_asset('mark_path','会社マーク')     # 帯の左端（マークのみ）
     display_equipment=list(dict.fromkeys(d.get('equipment',[])+[e for _, b in active_b for e in b.get('equipment',[])]))
     icon_rules=json.loads((ROOT/'templates/icons/icons.json').read_text(encoding='utf-8'))
     def equipment_badge(label):
@@ -336,9 +353,7 @@ def main():
         svg=(ROOT/'templates/icons'/rule['file']).read_text(encoding='utf-8')
         return '<div class="equipment-icon">'+svg+'<span>'+esc(label)+'</span></div>'
     equipment='<div class="standard">標準設備・仕様<br><strong>安心な快適な<br>住まいの創造</strong></div><div class="warranties">'+''.join('<div>'+esc(re.sub(r'（[^）]*(?:円|税込|税別|非課税)[^）]*）','',w) if args.hide_price else w)+'</div>' for w in d.get('warranties',[]))+'</div><div class="badges">'+''.join(equipment_badge(e) for e in display_equipment)+'</div>'
-    footer='<div class="licenses">'+esc(' ／ '.join(company['licenses']))+'</div><div class="company-row"><div class="company-name"><small>LAND STYLE</small><b>'+esc(company['name'])+'</b><small>'+esc(company['address'])+'</small></div><div class="web"><b>インターネットでラクラク検索！<br>最新情報を常時公開中！</b><strong>'+esc(company['url'])+'</strong></div><div class="contact"><strong>TEL '+esc(company['tel'])+'</strong><small>受付時間 '+esc(company['hours'])+'（定休日 '+esc(company['closed'])+'）</small></div><div class="fax">FAX '+esc(company['fax'])+'<b>営業社員 募集中！</b><small>'+esc(company['email'])+'</small></div><div class="transaction">取引態様<br><b>'+esc(d.get('transaction',company['transaction']))+'</b><small>手数料'+('' if args.hide_price else esc(d.get('commission',company['commission'])))+'</small></div></div>'
-    if company_logo:
-        footer=re.sub(r'<div class="company-name">.*?</div>', '<div class="company-name company-logo">'+company_logo+'</div>', footer, count=1)
+    footer='<div class="licenses">'+esc(' ／ '.join(company['licenses']))+'</div><div class="company-row"><div class="company-name">'+('<div class="company-mark">'+company_mark+'</div>' if company_mark else '')+'<div class="company-text"><small>LAND STYLE</small><b>'+esc(company['name'])+'</b><small>'+esc(company['address'])+'</small></div></div><div class="web"><b>インターネットでラクラク検索！<br>最新情報を常時公開中！</b><strong>'+esc(company['url'])+'</strong></div><div class="contact"><strong>TEL '+esc(company['tel'])+'</strong><small>受付時間 '+esc(company['hours'])+'（定休日 '+esc(company['closed'])+'）</small></div><div class="fax">FAX '+esc(company['fax'])+'<b>営業社員 募集中！</b><small>'+esc(company['email'])+'</small></div><div class="transaction">取引態様<br><b>'+esc(d.get('transaction',company['transaction']))+'</b><small>手数料'+('' if args.hide_price else esc(d.get('commission',company['commission'])))+'</small></div></div>'
     cover_html=None
     if args.cover:
         import cv2
@@ -352,7 +367,19 @@ def main():
             elif args.stage=='rough':
                 photos+=f'<figure class="photo photo-{i+1}"><div class="placeholder">施工例の写真 未設定</div></figure>'
         qrs=''
-        for i, qr in enumerate(cover.get('qr',company['cover_qr'])):
+        # 「最新情報」の QR は物件ごとの SUUMO ページなので物件側から取る。
+        # 「施工例」の QR だけが会社共通（company.json の cover_qr）。
+        qr_list=cover.get('qr')
+        if qr_list is None:
+            suumo=cover.get('suumo_url') or d.get('suumo_url')
+            if suumo:
+                qr_list=[{'label':'最新情報を常時公開中','url':suumo}]
+            else:
+                qr_list=[]
+                issue('COVER_SUUMO','cover.suumo_url','表紙の「最新情報」QR に使う物件ページの URL がありません。',
+                      'この物件の SUUMO 掲載ページの URL を教えていただけますか？','warning')
+            qr_list=qr_list+company['cover_qr']
+        for i, qr in enumerate(qr_list):
             try:
                 raw=cv2.QRCodeEncoder_create().encode(qr['url'])
                 # Encoder versions can include their own quiet border. Trim to symbol,
@@ -372,11 +399,11 @@ def main():
             company_map=Path(company['access_map_path']).expanduser()
             if not company_map.is_absolute(): company_map=ROOT/'data'/company_map
             access_map='<figure class="company-map">'+asset(str(company_map),'会社への案内図','company.access_map_path')+'<figcaption>'+esc(company.get('access_map_caption',''))+'</figcaption></figure>'
-        logo=company_logo or asset(str(ROOT/'data/assets/site-logo.svg'),'LAND STYLE','company.logo')
+        logo=company_logo or asset(str(ROOT/'data/assets/landstyle_logo.png'),'LAND STYLE','company.logo')
         cover_html=(ROOT/'templates/cover.html.j2').read_text(encoding='utf-8')
         cover_values={'css':(ROOT/'templates/cover.css').read_text(encoding='utf-8'),
                       'logo':logo,'photos':photos,'hero':hero_html,'qrs':qrs,'access_map':access_map,
-                      'footer':footer,'series':esc(d.get('series','Lancasa')),'city':esc(d.get('city','')),
+                      'footer':footer,'series_block':series_block(d,asset),'city':esc(d.get('city','')),
                       'area':esc(d.get('area','')),'roman':esc(d.get('roman','')),'total':esc(total)}
         for key,v in cover_values.items(): cover_html=cover_html.replace('{{ '+key+' }}',v)
     def report(pdf_status):
