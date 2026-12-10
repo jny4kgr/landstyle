@@ -1231,6 +1231,16 @@
           }
         }
       }
+    },
+    "notes": {
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string"
+      },
+      "description": "この物件だけの備考。定型文（N1〜N5）のあとに並べる。※は付けずに本文だけ書く"
     }
   },
   "required": [

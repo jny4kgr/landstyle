@@ -323,6 +323,12 @@ def main():
     if buildings: notes.append(('N1','電波障害地域の有無にかかわらず、TVアンテナ・ケーブルテレビ等を利用する場合の費用は買主様のご負担となります。'))
     if d.get('utility_poles_possible'): notes.append(('N2','電気の供給のため、敷地内に電柱及び支線が入る場合があります。'))
     notes += [('N3','当社指定の司法書士・家屋調査士を利用させて頂きます。'),('N4','図面・設備等に関しては、変更する場合があります。ご了承下さい。'),('N5','図面と現況が異なる場合は現況を優先と致します。')]
+    # 物件ごとの備考（擁壁・法面、地盤改良費の負担、私道持分など）。定型文では書けない
+    for note in d.get('notes') or []:
+        if empty(note):
+            continue
+        notes.append(('N9', esc(str(note).lstrip('※'))))
+
     for i,b in active_l:
         p=f'lands.{i}'
         months=field(b,'contract_months','請負契約期限',p); contractor=field(b,'contractor','請負先',p)

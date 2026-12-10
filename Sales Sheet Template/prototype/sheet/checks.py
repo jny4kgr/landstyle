@@ -16,7 +16,10 @@ BUILDING = [('B01','name','号棟'),('B02','price','販売価格'),('B03','layou
 LAND = [('L01','name','区画番号'),('L02','price','土地価格'),('L03','land_area','土地面積'),
  ('L04','condition','現況'),('L05','handover','引渡し'),('L06','contract_months','請負契約期限（月数）'),('L06','contractor','請負先')]
 BANNED = re.compile('完全|完璧|絶対|万全|日本一|業界一|超|当社だけ|最高級?|極|特級|格安|激安|バーゲンセール|特選|厳選|完売|掘出物|掘り出し物|二度とない|他に類を見ない')
-LAWS = {'なし','景観法','航空法','宅地造成及び特定盛土等規制法','農地法','文化財保護法','都市計画法','建築基準法','国土利用計画法','土地区画整理法','都市再生特別措置法','森林法','自然公園法','河川法','砂防法','所沢市立地適正化計画'}
+LAWS = {'なし','景観法','航空法','宅地造成及び特定盛土等規制法','農地法','文化財保護法','都市計画法','建築基準法','国土利用計画法','土地区画整理法','都市再生特別措置法','森林法','自然公園法','河川法','砂防法'}
+# 立地適正化計画は都市再生特別措置法にもとづき市区町村ごとに定めるもので、名前に自治体名が入る。
+# 一覧に「所沢市立地適正化計画」だけ並べていたため、さいたま市の物件で弾かれた
+LAW_PATTERNS = (re.compile(r'^.+立地適正化計画$'),)
 
 def empty(v):
     return v is None or v == '' or v == [] or (isinstance(v,str) and not v.strip())
@@ -171,7 +174,7 @@ def check(data, stage='rough'):
     if not c.get('roads'): issue('P13','common.roads','接道が未入力です。','接道の方位・幅員・公道／私道を教えていただけますか？')
     for i,r in enumerate(c.get('roads',[])): require(r,'width_m','P13',f'common.roads.{i}','道路幅員（m）',True)
     for law in c.get('laws',[]):
-        if law not in LAWS:
+        if law not in LAWS and not any(pattern.match(law) for pattern in LAW_PATTERNS):
             issue('P15','common.laws',f'正式名の一覧にない法令名：{law}', '文化財保護法ではありませんか？' if law=='埋蔵文化保護法' else f'「{law}」の正式名称を確認していただけますか？','warning')
     if not data.get('buildings'): issue('P16','buildings','対象の新築棟がありません。','新築の棟リストを教えていただけますか？')
     for kind,fields in [('buildings',BUILDING),('lands',LAND)]:
