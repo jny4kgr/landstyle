@@ -213,13 +213,18 @@ def main():
         sidecar = Path(str(map_file) + '.json')
         if sidecar.is_file():
             try:
-                if 'osm' in json.loads(sidecar.read_text(encoding='utf-8')).get('sources', []):
-                    map_source = 'gsi+osm'
+                sources = json.loads(sidecar.read_text(encoding='utf-8')).get('sources', [])
+                # 案内図（--style guide）はベクトルタイル。出典の文言が淡色タイルと違う
+                base = 'bvmap' if 'gsi-bvmap' in sources else 'gsi'
+                map_source = base + ('+osm' if 'osm' in sources else '')
             except (OSError, ValueError, AttributeError, TypeError) as exc:
                 print(f'warning: 地図の出典メタデータを読めません: {exc}', file=sys.stderr)
     map_source = map_source or 'gsi'
+    OSM = '／© OpenStreetMap contributors'
     map_credit = {'gsi': '出典：国土地理院（地理院タイル）',
-                  'gsi+osm': '出典：国土地理院（地理院タイル）／© OpenStreetMap contributors'}.get(map_source, '')
+                  'gsi+osm': '出典：国土地理院（地理院タイル）' + OSM,
+                  'bvmap': '出典：国土地理院（最適化ベクトルタイル）',
+                  'bvmap+osm': '出典：国土地理院（最適化ベクトルタイル）' + OSM}.get(map_source, '')
     sidebar+='</div></section><div class="map">'+asset(d.get('map_path'),'地図','map_path')+('<span class="map-credit">'+map_credit+'</span>' if not empty(d.get('map_path')) and map_credit else '')+'</div><div class="navigation">カーナビ／'+value(d.get('navigation'),'カーナビ住所')+'</div><section class="life-section"><h3>Life Information</h3><ul class="life">'
     for a in d.get('facilities',[]): sidebar+='<li><span>'+esc(a.get('name',''))+'</span><i></i><span>'+walk(a.get('distance_m'))+'</span></li>'
     sidebar+='</ul></section>'
