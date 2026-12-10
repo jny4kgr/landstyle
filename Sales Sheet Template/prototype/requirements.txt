@@ -1,5 +1,11 @@
 # 販売図面プロトタイプの依存（s6_floorplan.py・s6_triage.py・sheet/build_sheet.py）
 # PDF 化には Google Chrome（/Applications/Google Chrome.app）も必要
+#
+# 表紙（--cover）は QR 生成に opencv が要る。中面だけなら pillow で動くので、
+# 素の python3 で中面が通っても表紙で ModuleNotFoundError になる。先に venv を作る:
+#   uv venv .venv --python 3.12
+#   uv pip install --python .venv/bin/python -r requirements.txt
+# venv はリポジトリの外（物件フォルダ側）に置くこと
 pymupdf
 opencv-python-headless
 numpy

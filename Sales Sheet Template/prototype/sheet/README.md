@@ -144,6 +144,26 @@ python "$S/sheet/make_map.py" --lat 35.816887 --lon 139.592133 --out "$P/map.png
 python "$S/sheet/make_siteplan.py" --data "$P/property.json" --out "$P/siteplan.svg"
 ```
 
+### 案内図（`--style guide`）
+
+完成版の「GUIDE MAP ／ 現地ご案内図」に寄せた白地の案内図です。淡色ラスタタイルではなく
+**地理院の最適化ベクトルタイル**（`optimal_bvmap-v1`）から道路・鉄道・水域・注記を取り、SVG を書きます。
+
+```sh
+python "$S/sheet/make_map.py" --style guide --address "<物件住所>" \
+  --out "$P/map.svg" --station <最寄り駅> --station <2つ目の駅>
+```
+
+- 出力は **SVG**。`asset()` が base64 で紙面に埋め込みます。`--out` の拡張子は `.svg` にしてください
+- 道路は分類（国道／都道府県道／市区町村道等）と幅員で描き分けます。**3m 未満は描きません**（71mm の枠で黒く潰れるため）
+- ラベルは現地＞駅＞施設名＞町丁名の順に置き、重なったら捨てます。上限 30 件、町丁名は 6 件まで
+- 範囲は現地中心。**最寄り駅**が入るまで広げ、横 3.9km で頭打ちにします。入らなかった駅は warning で知らせます（紙面の Access 欄には出ます）
+- タイルは `<out の隣>/.gsi-cache/bvmap/<z>/<x>/<y>.pbf` に1枚ずつ保存します。2回目は通信しません
+- 出典は SVG の中にも焼き込みます（`出典：国土地理院（最適化ベクトルタイル）`）。サイドカーは `sources: ["gsi-bvmap"]`、駅を指定すると `"osm"` が足され、紙面の出典に `／© OpenStreetMap contributors` が付きます
+- `--style tile`（既定）は従来どおりの地理院淡色タイルの PNG です。案内図がうまく出ないときの退避路として残してあります
+- フォントは SVG の `font-family`（ヒラギノ／游ゴシック／メイリオ）だけで指定します。base64 の data URI は外部フォントを読めないため、OS のシステムフォントに当てる必要があります
+- MVT のデコードは `mvt_mini.py`（依存なし・109行）です。`mapbox-vector-tile` は protobuf と shapely を引き込むので使いません
+
 `$S` は prototype、`$P` はリポジトリ外の物件フォルダです。検索で採用した住所・座標と地図上の位置を営業に確認してください。住所検索は先頭の結果を採用するため、現地そのものを指すとは限りません。地図は `map_path` に設定します。出典は画像右下に入り、座標・zoom・採用住所・取得日は `map.png.json` に残ります。`--cache <dir>` でタイルの保存先を指定できます。取得間隔は0.2秒、タイムアウトは20秒です。住所検索0件は終了コード3、その他の失敗は1です。`--offline-test --lat ... --lon ...` はネットワークを使わず格子タイルで検証します。
 
 区画図は `site_plan` に、メートル単位（x右・y上）の `roads[].polygon` / `label` と `lots[].polygon` / `name` を入力します。`north_deg` は上から時計回りの北方向の角度です。区画名を buildings / lands の name と一致させ、販売状況・面積・種別は元データで管理します。3%以上の面積差と名前の不一致は warning です。`build_sheet.py` は `site_plan` から出力先へ `siteplan.svg` を自動生成します。手動の `division_path` があれば優先します。寸法・形状・販売状況は営業が図面と照合してください。
@@ -188,6 +208,6 @@ python "$S/sheet/build_sheet.py" --data "$P/property.json" --out "$P/out/<日付
 
 - `banner`: 任意の帯文（文字列）。未指定時は single の販売中・商談中の棟がある場合に全棟数から自動生成。済があれば残り数を追記。全棟済・土地のみ・mixed は自動帯なし。指定文・自動文とも禁止語点検の対象。
 - `interior_photos`: `[{"path":"室内.jpg","caption":"室内写真"}]`、最大2枚。single の概要右側に表示。mixed では省略し warning。空配列なら空枠なし。
-- `series_logo_path`: property.json 基準のシリーズロゴ画像。省略時は従来の文字。
-- `data/company.json` の任意キー `logo_path`: **company.json のディレクトリ基準**の会社ロゴ。中面・表紙裏の会社名を高さ10mm、最大幅60mmの画像枠へ変更し、表紙ロゴにも使用。未指定時は従来の文字・標準ロゴ。実ロゴ未受領のため設定例を実データには追加しない。
-- `--hide-price`: 現地手差し用。棟の価格欄は同じ高さの「価格」空枠にし、土地・参考建物・合計・追加費用と税込注記も非表示。B02 の価格欠落・null のみ免除し、不正値は error のまま。`--cover` と併用でき、report.md 冒頭に非表示を明記。
+- `series_logo_path`: property.json 基準のシリーズロゴ画像。**省略時は series に応じた同梱のワードマークを使う**（Lancasa → `data/assets/lancasa_wordmark.png`、中面のブランド欄は黒地なので白抜きの `_w` 版）。同梱の無いシリーズは文字で出し、読みは `SERIES_READING`（Lancasa=〜ランカーザ〜 / Relasta=〜リラスタ〜）から付ける。
+- `data/company.json` の `logo_path` / `mark_path`: **company.json のディレクトリ基準**。`logo_path` は表紙左上のロゴ（マーク＋LAND STYLE）、`mark_path` は会社帯の左端に置くマークのみ。帯は社名・住所を消さずにマークを足す。既定は完成版 PDF から切り出した `assets/landstyle_logo.png` / `assets/landstyle_mark.png`。
+- 表紙の QR は2枚。「最新情報」は**物件ごと**なので `cover.suumo_url`（または property.json 直下の `suumo_url`）から作る。未指定なら warning `COVER_SUUMO` を出して省略する。「施工例」は会社共通で `company.json` の `cover_qr`。`cover.qr` を書くと2枚とも差し替える。

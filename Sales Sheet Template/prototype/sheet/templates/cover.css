@@ -7,7 +7,8 @@ figure, p, h1 { margin: 0; }
 .front, .back { position: relative; overflow: hidden; min-width: 0; }
 .front { border-left: .2mm solid #eee; }
 img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.logo { position: absolute; top: 10mm; left: 9mm; width: 55mm; height: 15mm; }
+.logo { position: absolute; top: 10mm; left: 9mm; width: 58mm; height: 10mm; }
+.logo img { object-position: left center; }
 .ribbon { position: absolute; background: #d7141a; width: 270mm; height: 34mm; transform: rotate(-38deg); left: -43mm; }
 .ribbon-one { top: 70mm; }
 .ribbon-two { top: 194mm; height: 27mm; }
@@ -23,6 +24,7 @@ img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .hero figcaption { position: absolute; left: 4mm; bottom: 4mm; right: 4mm; font: 7pt/1.3 sans-serif; color: #222; -webkit-text-stroke: .6mm white; paint-order: stroke fill; }
 header { position: absolute; left: 93mm; top: 89mm; width: 83mm; padding: 4mm 2mm; background: white; text-align: center; overflow-wrap: anywhere; }
 .series { font-size: 29pt; letter-spacing: 1pt; }
+.series img { height: 15mm; width: auto; max-width: 100%; margin: 0 auto; }
 header small { font-size: 9pt; }
 .city { margin-top: 6mm; font-size: 20pt; }
 h1 { font-size: 31pt; line-height: 1.3; }
@@ -37,9 +39,12 @@ header p { font-size: 10pt; margin-top: 5mm; line-height: 1.8; }
 footer { position: absolute; left: 7mm; right: 7mm; bottom: 7mm; border-top: .5mm solid #231f20; padding-top: 2mm; font-family: sans-serif; }
 .licenses { font-size: 5.5pt; line-height: 1.5; margin-bottom: 2mm; }
 .company-row { display: grid; grid-template-columns: 1.4fr 1fr; gap: 2mm; align-items: center; }
-.company-name { display: flex; flex-direction: column; }
-.company-name b { font-size: 14pt; }
-.company-name small, .contact small, .fax small { display: block; font-size: 5.5pt; }
+.company-name { display: flex; flex-direction: row; align-items: center; gap: 2mm; }
+.company-text { display: flex; flex-direction: column; min-width: 0; }
+.company-mark { flex: none; width: 13mm; }
+.company-mark img { width: 13mm; height: auto; }
+.company-text b { font-size: 14pt; }
+.company-text small, .contact small, .fax small { display: block; font-size: 5.5pt; }
 .web { font-size: 6pt; }
 .web b, .web strong { display: block; }
 .contact strong { font-size: 17pt; }

@@ -12,6 +12,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from platform_paths import find_font
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import guidemap
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 from PIL import Image, ImageDraw, ImageFont
@@ -277,7 +279,9 @@ def main():
     parser.add_argument('--lon', type=float)
     parser.add_argument('--out', type=Path)
     parser.add_argument('--zoom', type=int)
-    parser.add_argument('--size', default='900x600')
+    parser.add_argument('--style', choices=('tile', 'guide'), default='tile',
+                        help='tile=地理院の淡色ラスタ（既定）／guide=完成版体裁の案内図SVG')
+    parser.add_argument('--size')
     parser.add_argument('--label', default='現地')
     parser.add_argument('--cache', type=Path)
     parser.add_argument('--offline-test', action='store_true')
@@ -287,6 +291,15 @@ def main():
     if args.self_test:
         assert decode_polyline('_izlhA~rlgdF_{geC~ywl@_kwzCn`{nI') == [(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]
         print('polyline precision 6: OK')
+        # 駅が現地と同じ緯度／同じ経度でも縦横比の計算で落ちないこと
+        for station in (dict(name='東', lat=35.8, lon=139.51), dict(name='北', lat=35.81, lon=139.5)):
+            guidemap.render(35.8, 139.5, stations=[station], offline=True)
+        print('guidemap 同緯度・同経度の駅: OK')
+        # 区切り記号はあるが区切れる位置が無い名前でも落ちないこと
+        assert guidemap.wrap_label('（あいうえおかきくけこさ）') == ['（あいうえお', 'かきくけこさ）']
+        assert guidemap.wrap_label('特別養護老人ホーム「花水木の里」') == ['特別養護老人ホーム', '「花水木の里」']
+        assert guidemap.wrap_label('朝霞市役所') == ['朝霞市役所']
+        print('guidemap ラベルの折り返し: OK')
         return 0
     if args.out is None:
         parser.error('--out が必要です')
@@ -306,7 +319,7 @@ def main():
             args.lon, args.lat = results[0]['geometry']['coordinates']
             title = results[0]['properties']['title']
             print(f'採用した住所: {title} / 緯度 {args.lat} / 経度 {args.lon}（検索結果{len(results)}件）')
-        size = tuple(map(int, args.size.lower().split('x')))
+        size = tuple(map(int, (args.size or ('1200x800' if args.style == 'guide' else '900x600')).lower().split('x')))
         stations = []
         first_station = None
         cache = args.cache or args.out.parent / '.gsi-cache'
@@ -321,15 +334,36 @@ def main():
                 print(f"採用した検索結果: {station['display_name']}")
             except Exception as exc:
                 print(f'warning: {name}: {exc}', file=sys.stderr)
-        zoom, center = args.zoom if args.zoom is not None else 17, (args.lat, args.lon)
-        if args.zoom is None and first_station:
-            zoom, center = fit_route(args.lat, args.lon, first_station, size)
-        fetch = dummy_tile if args.offline_test else TileFetcher(args.cache or args.out.parent / '.gsi-cache')
-        result = compose_map(args.lat, args.lon, zoom, size, args.label, fetch, stations, center)
         args.out.parent.mkdir(parents=True, exist_ok=True)
-        result.save(args.out, format='PNG')
+        if args.style == 'guide':
+            if args.out.suffix.lower() != '.svg':
+                print('warning: 案内図は SVG です。--out の拡張子を .svg にしてください', file=sys.stderr)
+            zoom = args.zoom if args.zoom is not None else 16
+            # 徒歩ルートの線は引かない（完成版の案内図も引いていない）。駅は点と駅名だけ置く
+            svg, detail = guidemap.render(args.lat, args.lon, size, zoom, args.label,
+                                          stations=stations, cache=cache / 'bvmap',
+                                          offline=args.offline_test)
+            args.out.write_text(svg, encoding='utf-8')
+            for z, x, y, reason in detail['missing']:
+                print(f'warning: タイル取得失敗 z={z} x={x} y={y}: {reason}', file=sys.stderr)
+            print(f"タイル{detail['tiles']}枚・ラベル{detail['labels']}件・"
+                  f"横 約{detail['width_m']}m で作図しました")
+            for name in detail['far']:
+                print(f'warning: {name}駅は現地から遠いので案内図の枠に入れませんでした'
+                      f'（横 {guidemap.MAX_WIDTH_M}m までに収めています）。紙面の Access 欄には出ます',
+                      file=sys.stderr)
+            center = (args.lat, args.lon)
+            sources = guidemap.SOURCES + (['osm'] if stations else [])
+        else:
+            zoom, center = args.zoom if args.zoom is not None else 17, (args.lat, args.lon)
+            if args.zoom is None and first_station:
+                zoom, center = fit_route(args.lat, args.lon, first_station, size)
+            fetch = dummy_tile if args.offline_test else TileFetcher(cache)
+            result = compose_map(args.lat, args.lon, zoom, size, args.label, fetch, stations, center)
+            result.save(args.out, format='PNG')
+            sources = ["gsi", "osm"] if stations else ["gsi"]
         metadata = dict(lat=args.lat, lon=args.lon, zoom=zoom, center=list(center), address=title,
-                        stations=stations, sources=["gsi", "osm"] if stations else ["gsi"],
+                        style=args.style, stations=stations, sources=sources,
                         retrieved_at=datetime.now(timezone.utc).isoformat(), offline_test=args.offline_test)
         sidecar = Path(str(args.out) + '.json')
         sidecar.write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

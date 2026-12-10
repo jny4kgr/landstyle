@@ -110,9 +110,12 @@ header { grid-column: 2; grid-row: 1; display: grid; grid-template-rows: minmax(
 footer { grid-column: 1 / 3; border: 1px solid #231f20; padding: 1mm 2mm; font-family: 'Hiragino Kaku Gothic ProN', sans-serif; display: grid; grid-template-rows: 4mm minmax(0, 1fr); }
 .licenses { font-size: 7pt; text-align: center; overflow: hidden; }
 .company-row { display: grid; grid-template-columns: 96mm 54mm 100mm 65mm minmax(0, 1fr); gap: 2mm; align-items: center; }
-.company-name { display: flex; flex-direction: column; }
-.company-name b { font-size: 18pt; white-space: nowrap; }
-.company-name small { font-size: 6pt; }
+.company-name { display: flex; flex-direction: row; align-items: center; gap: 1.5mm; }
+.company-text { display: flex; flex-direction: column; min-width: 0; }
+.company-mark { flex: none; width: 13mm; }
+.company-mark img { width: 13mm; height: auto; }
+.company-text b { font-size: 18pt; white-space: nowrap; }
+.company-text small { font-size: 6pt; }
 .web { text-align: center; }
 .web b, .fax b { display: block; background: #231f20; color: white; border-radius: 1mm; padding: .7mm; font-size: 7pt; }
 .web strong { font-size: 10pt; }
