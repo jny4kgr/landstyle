@@ -81,9 +81,10 @@ def wrap_label(text, limit=11):
     if len(text) <= limit:
         return [text]
     middle = len(text) // 2
-    best = min((abs(i - middle), i) for i in range(2, len(text) - 1)
-               if text[i] in '「（(・／/' or text[i - 1] in '」）)・／/')[1] \
-        if any(ch in text for ch in '「（(・／/」）)') else middle
+    # 区切れる位置を先に集める。全体が括弧でくくられた名前のように1つも無いこともある
+    breaks = [i for i in range(2, len(text) - 1)
+              if text[i] in '「（(・／/' or text[i - 1] in '」）)・／/']
+    best = min(breaks, key=lambda i: abs(i - middle)) if breaks else middle
     return [text[:best], text[best:]]
 
 
@@ -245,7 +246,8 @@ def render(lat, lon, size=(1200, 800), zoom=16, label='現地', stations=(), cac
     if dx == 0.0 and dy == 0.0:
         dx, dy = DEFAULT_SPAN, DEFAULT_SPAN * height / width
     span_x, span_y = dx * 2 * (1 + PAD), dy * 2 * (1 + PAD)
-    if span_x / span_y < width / height:
+    # 駅が現地と同じ緯度（または経度）だと片方が 0 になる。割り算で比べない
+    if span_x * height < span_y * width:
         span_x = span_y * width / height
     else:
         span_y = span_x * height / width

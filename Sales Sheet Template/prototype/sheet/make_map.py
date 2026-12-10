@@ -291,6 +291,15 @@ def main():
     if args.self_test:
         assert decode_polyline('_izlhA~rlgdF_{geC~ywl@_kwzCn`{nI') == [(38.5, -120.2), (40.7, -120.95), (43.252, -126.453)]
         print('polyline precision 6: OK')
+        # 駅が現地と同じ緯度／同じ経度でも縦横比の計算で落ちないこと
+        for station in (dict(name='東', lat=35.8, lon=139.51), dict(name='北', lat=35.81, lon=139.5)):
+            guidemap.render(35.8, 139.5, stations=[station], offline=True)
+        print('guidemap 同緯度・同経度の駅: OK')
+        # 区切り記号はあるが区切れる位置が無い名前でも落ちないこと
+        assert guidemap.wrap_label('（あいうえおかきくけこさ）') == ['（あいうえお', 'かきくけこさ）']
+        assert guidemap.wrap_label('特別養護老人ホーム「花水木の里」') == ['特別養護老人ホーム', '「花水木の里」']
+        assert guidemap.wrap_label('朝霞市役所') == ['朝霞市役所']
+        print('guidemap ラベルの折り返し: OK')
         return 0
     if args.out is None:
         parser.error('--out が必要です')
