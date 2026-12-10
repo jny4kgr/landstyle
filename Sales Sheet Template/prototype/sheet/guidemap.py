@@ -40,8 +40,16 @@ FACILITY_WORDS = ('小学校', '中学校', '高等学校', '高校', '大学', 
                   'センター', 'ホーム', '保育', '幼稚園', 'こども園')
 
 
-def road_style(category, width_rank):
-    """(線幅, 白抜きするか)。3m 未満は描かない（紙面サイズで黒く潰れる）。"""
+# この幅を超えて写すと細街路が網状に潰れるので、3m-5.5m の道も落とす
+DECLUTTER_WIDTH_M = 2500
+
+
+def road_style(category, width_rank, wide=False):
+    """(線幅, 白抜きするか)。3m 未満は描かない（紙面サイズで黒く潰れる）。
+
+    wide=True（広域）のときは 3m-5.5m も落とす。駅が遠い物件で 3km 以上を写すと、
+    71mm の枠では細街路が灰色の網にしか見えず、幹線の形が読めなくなるため。
+    """
     if category == '国道':
         return 14.0, True
     if category == '都道府県道':
@@ -51,7 +59,7 @@ def road_style(category, width_rank):
     if width_rank == '5.5m-13m未満':
         return 5.5, False
     if width_rank == '3m-5.5m未満':
-        return 2.4, False
+        return (0.0, False) if wide else (2.4, False)
     return 0.0, False
 
 
@@ -145,7 +153,7 @@ class Labeller:
         return None
 
 
-def collect(fetch, zoom, origin, span, size):
+def collect(fetch, zoom, origin, span, size, wide=False):
     """表示範囲のタイルを読んで、SVG 座標の図形とラベル候補を集める。"""
     x0, y0 = origin
     width, height = size
@@ -185,7 +193,7 @@ def collect(fetch, zoom, origin, span, size):
                     shapes['water_line'].append(d)
             for properties, d in paths('RdCL'):
                 line_width, cased = road_style(properties.get('vt_rdctg'),
-                                               properties.get('vt_rnkwidth'))
+                                               properties.get('vt_rnkwidth'), wide)
                 if line_width <= 0:
                     continue
                 if cased:
@@ -219,7 +227,7 @@ def collect(fetch, zoom, origin, span, size):
 
 
 def render(lat, lon, size=(1200, 800), zoom=16, label='現地', stations=(), cache=None,
-           fetch=None, max_labels=30, max_towns=6, offline=False):
+           fetch=None, max_labels=30, max_towns=8, offline=False):
     """案内図の SVG 文字列と、作図の内訳を返す。"""
     width, height = size
     if not (360 <= width <= 6000 and 200 <= height <= 6000):
@@ -261,7 +269,9 @@ def render(lat, lon, size=(1200, 800), zoom=16, label='現地', stations=(), cac
     def to_svg(wx, wy):
         return (wx - origin[0]) * scale_x, (wy - origin[1]) * scale_y
 
-    shapes, annotations, tiles = collect(fetch, zoom, origin, (span_x, span_y), size)
+    width_m = span_x * meters_per_pixel(lat, zoom)
+    shapes, annotations, tiles = collect(fetch, zoom, origin, (span_x, span_y), size,
+                                         wide=width_m > DECLUTTER_WIDTH_M)
     far = [station['name'] for station in stations
            if abs(world(station['lat'], station['lon'], zoom)[0] - cx) > span_x / 2
            or abs(world(station['lat'], station['lon'], zoom)[1] - cy) > span_y / 2]
@@ -291,7 +301,9 @@ def render(lat, lon, size=(1200, 800), zoom=16, label='現地', stations=(), cac
     for text, x, y in annotations:
         if text in station_names:
             continue
-        is_town = text.endswith(('丁目', '町', '区', '村')) and not any(w in text for w in FACILITY_WORDS)
+        # 施設語を含むものだけ施設（黒丸つき）。それ以外は地名として灰色で置く。
+        # 「中原後」「三室」のような小字に黒丸が付くと、施設と見分けがつかなくなる
+        is_town = not any(word in text for word in FACILITY_WORDS)
         candidates.append((4 if is_town else 1, text, x, y, 'town' if is_town else 'poi'))
 
     towns = 0
@@ -368,7 +380,8 @@ text {{ font-family:'Hiragino Kaku Gothic ProN','Yu Gothic','Meiryo','Noto Sans 
 </svg>
 '''
     info = dict(tiles=tiles, labels=len(drawn), zoom=zoom,
-                width_m=round(span_x * meters_per_pixel(lat, zoom)), clipped=clipped, far=far,
+                width_m=round(width_m), clipped=clipped, far=far,
+                decluttered=width_m > DECLUTTER_WIDTH_M,
                 missing=getattr(fetch, 'missing', []),
                 fetched=getattr(fetch, 'fetched', None),
                 cached=getattr(fetch, 'cached', None))
