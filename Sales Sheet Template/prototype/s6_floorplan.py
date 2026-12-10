@@ -37,7 +37,8 @@ from platform_paths import find_font, css_font_stack
 
 # ---------------------------------------------------------------- 設定
 S = 4  # ラスタ解像度 px / pt (1/50 図面で 1px ≒ 4.4mm)
-PT_MM = 25.4 / 72 * 50  # 1pt の実寸 mm (S=1/50)
+DENOM = 50  # 図面の縮尺の分母。build() が図面名の "S:1/60" を読んで入れ替える
+PT_MM = 25.4 / 72 * DENOM  # 1pt の実寸 mm
 
 COLORS = {  # 完成版(hamasaki-1.png)から採った RGB
     "ldk": (253, 235, 246),
@@ -113,6 +114,28 @@ def read_page(pdf: str, pno: int):
                     spans.append(dict(text=norm(s["text"]), raw=unicodedata.normalize("NFKC", s["text"]),
                                       bbox=s["bbox"], color=s["color"], dir=ln["dir"]))
     return page.rect, np.array(segs, np.float64), np.array(widths), spans
+
+
+# 図面名に付く縮尺。"1 階 平面詳細図 S : 1 / 6 0" のように1文字ずつ離れて入ることがある。
+# 室内の "水勾配1/50" を拾わないよう、"S:" が前に付くものだけを見る。
+SCALE_RE = re.compile(r"[SsＳｓ]\s*[:：]\s*1\s*[/／]\s*([\d\s]+?)(?=\s*$|\s{2})")
+
+
+def page_scale(spans, default=DENOM):
+    """図面の縮尺の分母を返す。面積・家具の実寸は全てこれで換算するので、
+    1/50 決め打ちだと 1/60 の図面で面積が (50/60)^2 = 69% になる。"""
+    hits = []
+    for s in spans:
+        m = SCALE_RE.search(s["raw"])
+        if not m:
+            continue
+        d = int(re.sub(r"\s", "", m.group(1)))
+        if 20 <= d <= 200:
+            # 図面名と同じ行にあるものを優先する
+            hits.append((any(k in s["raw"] for k in ("図", "平面", "貼り分け")), d))
+    if not hits:
+        return default, False
+    return max(hits)[1], True
 
 
 def raster_segments(segs, shape, origin, scale, thick=1):
@@ -840,8 +863,13 @@ def draw_annotations(base, annot_path, rooms, region, crop, label_boxes, buildin
     return result, (ox, oy), elements
 
 
-def build(pdf, pno, floor, out, debug_dir=None, svg=None, annot=None):
+def build(pdf, pno, floor, out, debug_dir=None, svg=None, annot=None, denom=None):
+    global PT_MM
     rect, segs, widths, spans = read_page(pdf, pno)
+    found, ok = page_scale(spans)
+    denom = denom or found
+    PT_MM = 25.4 / 72 * denom
+    print(f"  縮尺 1/{denom}" + ("" if ok or denom != DENOM else f"（図面に書かれていないので 1/{DENOM} とみなした）"))
     names, _ = parse_rooms(spans, (rect.x0, rect.y0, rect.x1, rect.y1))
     anchors = [((r["bbox"][0] + r["bbox"][2]) / 2, (r["bbox"][1] + r["bbox"][3]) / 2) for r in names]
     bx0, by0, bx1, by1 = building_bbox(rect, segs, widths, anchors)
@@ -1336,5 +1364,6 @@ if __name__ == "__main__":
     ap.add_argument("--debug-dir")
     ap.add_argument("--svg", help="PNG と同時に、編集用の4層 SVG を出力")
     ap.add_argument("--annot", help="家具・矢印・車・引出しコメントを指定する JSON")
+    ap.add_argument("--scale", type=int, help="縮尺の分母（既定: 図面名の S:1/N を読む）")
     a = ap.parse_args()
-    build(a.pdf, a.page, a.floor, a.out, a.debug_dir, a.svg, a.annot)
+    build(a.pdf, a.page, a.floor, a.out, a.debug_dir, a.svg, a.annot, a.scale)
